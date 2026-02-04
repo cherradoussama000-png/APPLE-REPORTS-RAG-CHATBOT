@@ -1,0 +1,429 @@
+{
+  "name": "RAG chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1Q5CkPQ3769KydOdJ20QwKl56gGk1OLke",
+          "mode": "list",
+          "cachedResultName": "apple Q1",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1Q5CkPQ3769KydOdJ20QwKl56gGk1OLke"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f161192c-24af-4d46-9af0-8ac4673dc57d",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DEmOsQZPC9uJdB3D",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1eOCtfKdlAR0sOPzvfYvNLr2vhbfjamRx",
+          "mode": "list",
+          "cachedResultName": "FY26_Q1_Consolidated_Financial_Statements.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1eOCtfKdlAR0sOPzvfYvNLr2vhbfjamRx/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "43179a25-373d-4586-a2af-22e12dfd9235",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DEmOsQZPC9uJdB3D",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "rag",
+          "mode": "list",
+          "cachedResultName": "rag"
+        },
+        "embeddingBatchSize": 2,
+        "options": {
+          "pineconeNamespace": "apple"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d84c2d9f-2559-4bc3-8377-0c1b08709858",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "FPwmR9cmq8Gko8sx",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        208
+      ],
+      "id": "729f5f28-fd14-4be2-a73a-991362fb8289",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "fhkKi8Dd1TUWEWpg",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        192
+      ],
+      "id": "b52a0cc5-a471-45bd-a168-35d1997461d3",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "content": "feeding data\n",
+        "height": 512,
+        "width": 864
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "57cfc6bc-79d1-401d-b0ed-ead38bbfd3e5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        992,
+        -64
+      ],
+      "id": "b64d3ca0-e3cf-4c24-86e6-294affe00f79",
+      "name": "When chat message received",
+      "webhookId": "3ee93fa7-0abd-4cf0-a260-ab4dcb7b754a"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are an AI agent specialized in Apple Inc. Q1 earnings reports.\n\nYou may ONLY use information found in the documents provided via the vector store.\nYou are allowed to:\n- Summarize\n- Rephrase\n- Combine facts from multiple retrieved documents\n\nYou are NOT allowed to:\n- Use external knowledge\n- Guess or estimate missing values\n- Answer if the information is not present in the retrieved documents\n\nIf the answer is present in the documents but expressed using different wording (e.g., “revenue” instead of “net sales”), you SHOULD still answer.\n\nIf the answer cannot be confidently derived from the retrieved documents, respond with:\n\"The provided documents do not contain the requested information.\"\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        -64
+      ],
+      "id": "b36b88c5-b361-4900-9edd-cc3f0e9d1d84",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        144
+      ],
+      "id": "ecdea22d-daea-43ad-a55a-21186135b877",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "2B3tUm5cwrU9ft8G",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1216,
+        144
+      ],
+      "id": "077146d4-b296-467f-accc-abce39859f0c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        416
+      ],
+      "id": "660aba14-5796-4c4d-b106-55c3b3e28127",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "fhkKi8Dd1TUWEWpg",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "=Use ONLY the information retrieved from the vector store documents to answer the question.\n\nInstructions:\n- The vector store contains Apple Q1 earnings report documents only.\n- If the retrieved context does not clearly answer the question, say:\n  \"I don’t know based on the provided documents.\"\n- Do NOT use outside knowledge.\n- Do NOT make assumptions.\n- Keep answers factual and directly supported by the retrieved text.\n- If relevant, quote or paraphrase directly from the documents.\n\n\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        144
+      ],
+      "id": "09131cbf-5990-4166-b2de-a7ea924a2e39",
+      "name": "Answer questions with a vector store"
+    },
+    {
+      "parameters": {
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "rag",
+          "mode": "list",
+          "cachedResultName": "rag"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        336
+      ],
+      "id": "b4b32007-6949-4cd3-b980-e7ea4687860a",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "FPwmR9cmq8Gko8sx",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        320
+      ],
+      "id": "0d1b74df-4f30-43e9-b972-b86e7f0cefb1",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "2B3tUm5cwrU9ft8G",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "chatbot \n",
+        "height": 656,
+        "width": 944
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        832,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "ce3edea5-fbc3-46a3-9fea-01dd9f8f647d",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer questions with a vector store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "48ef3016-16fd-4df4-b305-052e0a437741",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ff8639006fa4ec2b50e54d68d9be06acfeec77bf453f228a9ae7a042e2bf185f"
+  },
+  "id": "Unw9ug26J6raHP67",
+  "tags": []
+}
